@@ -106,14 +106,14 @@
                     #   inherit (baseConfig) trust_negative_responses connections;
                     # }
                     #Quad9
-                    {
-                      ip = "9.9.9.9";
-                      inherit (baseConfig) trust_negative_responses connections;
-                    }
-                    {
-                      ip = "2620:fe::fe";
-                      inherit (baseConfig) trust_negative_responses connections;
-                    }
+                    # {
+                    #   ip = "9.9.9.9";
+                    #   inherit (baseConfig) trust_negative_responses connections;
+                    # }
+                    # {
+                    #   ip = "2620:fe::fe";
+                    #   inherit (baseConfig) trust_negative_responses connections;
+                    # }
                   ];
                 }
               ];

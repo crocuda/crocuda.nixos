@@ -125,18 +125,27 @@
       };
 
       config = {
-        systemd.tmpfiles.rules = [
+        systemd.tmpfiles.rules = let
+          caddy_dir = "/var/lib/caddy/.local";
+          certbot_dir = "/etc/letsencrypt/live";
+        in [
           # Maddy directories
           # Make them by hand if maddy unit fails
           "d /run/maddy 774 maddy users - -"
           "Z /run/maddy 774 maddy users - -"
 
+          # Open tls certificates permissions.
+          # (for mail server)
+          "Z ${certbot_dir} 0755 root users - -"
+          "Z ${caddy_dir} 0755 caddy users - -"
+
+          # Symlink to caddy certs
+          "L+ /etc/maddy/certs - - - - ${caddy_dir}"
+
+          # Deprecated
           # Symlink to nginx-unit certs
           # "Z /etc/letsencrypt 754 root users - -"
           # "L+ /etc/maddy/certs - - - - /var/spool/unit/certs"
-          # Symlink to caddy certs
-          # "Z /var/lib/caddy 775 caddy users - -"
-          "L+ /etc/maddy/certs - - - - ${caddy_dir}"
         ];
 
         # The mail server
