@@ -42,8 +42,8 @@
           serial = 2019030800;
         };
         NS = [
-          "ns1.${domain}"
-          "ns2.${domain}"
+          "ns1"
+          "ns2"
         ];
         A = [
           (a ipv4)

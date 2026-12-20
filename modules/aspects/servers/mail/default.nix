@@ -7,7 +7,9 @@
   };
 
   crocuda.mails = {
-    include = [crocuda.mail.secrets];
+    includes = [
+      crocuda.mails.secrets
+    ];
     nixos = {
       config,
       options,
@@ -202,31 +204,42 @@
       accounts = config.crocuda.mails.accounts;
     in {
       ## Only if sops enable
-      config = lib.optionalAttrs (builtins.hasAttr "sops" options) {
-        sops.secrets = builtins.listToAttrs (lib.forEach accounts (
-          account: {
-            name = "mails/${account}";
-            value = {
-              owner = "root";
-              group = "users";
-              mode = "0440";
-              path = "/var/lib/maddy/secrets/${account}";
+      config =
+        if (builtins.hasAttr "sops" options)
+        then {
+          sops.secrets = builtins.listToAttrs (lib.forEach accounts (
+            account: {
+              name = "mails/${account}";
+              value = {
+                owner = "root";
+                group = "users";
+                mode = "0440";
+                path = "/var/lib/maddy/secrets/${account}";
+              };
+            }
+          ));
+          systemd.services."maddy-ensure-passwords" = {
+            enable = true;
+            wantedBy = ["maddy.service"];
+            after = ["maddy.service"];
+            serviceConfig = {
+              User = "root";
+              ExecStart = let
+                name = "maddy-ensure-passwords";
+                text = lib.concatLines (
+                  lib.forEach accounts (account: ''
+                    ${pkgs.maddy}/bin/maddyctl creds password \
+                    --password $(cat ${config.sops.secrets."mails/${account}".path}) \
+                    ${account}
+                  '')
+                );
+
+                script = pkgs.writeShellScriptBin name text;
+              in "${script}/bin/${name}";
             };
-          }
-        ));
-        systemd.services."maddy-ensure-passwords" = {
-          enable = true;
-          wantedBy = ["maddy.service"];
-          serviceConfig = {
-            User = "root";
-            ExecStart = lib.concatLines (
-              lib.forEach accounts (account: ''
-                cat ${config.sops.secrets."mails/${account}".path} | ${pkgs.maddy}/bin/maddyctl creds password
-              '')
-            );
           };
-        };
-      };
+        }
+        else {};
     };
   };
 }
